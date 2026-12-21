@@ -28,10 +28,15 @@ jobs:
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Enable Auto-Merge
+      # Docker minor updates can change Python's feature release. Review those
+      # with the project's Python version and lockfile before merging.
+      - name: Enable Allowed Auto-Merge
         if: >-
-          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
-          steps.metadata.outputs.update-type == 'version-update:semver-minor'
+          steps.metadata.outputs.package-ecosystem != '' &&
+          contains(fromJSON('["docker","pip","github_actions"]'), steps.metadata.outputs.package-ecosystem) &&
+          (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+           (steps.metadata.outputs.update-type == 'version-update:semver-minor' &&
+            steps.metadata.outputs.package-ecosystem != 'docker'))
         run: gh pr merge --auto --squash "$PR_URL" --match-head-commit "$HEAD_SHA"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
